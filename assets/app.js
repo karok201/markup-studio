@@ -93,7 +93,9 @@ async function api(path, options = {}) {
 
   if (!response.ok) {
     const data = await response.json().catch(() => ({}));
-    throw new Error(data.error || `HTTP ${response.status}`);
+    const error = new Error(data.error || `HTTP ${response.status}`);
+    error.status = response.status;
+    throw error;
   }
 
   return response.json();
@@ -301,8 +303,14 @@ async function openDoc(id, { silent = false } = {}) {
     localStorage.setItem("markup:last", doc.id);
     return true;
   } catch (error) {
-    if (!silent) toast("Документ не открылся");
-    console.error(error);
+    if (error.status === 404) {
+      if (localStorage.getItem("markup:last") === id) {
+        localStorage.removeItem("markup:last");
+      }
+    } else {
+      console.error(error);
+      if (!silent) toast("Документ не открылся");
+    }
     return false;
   }
 }
