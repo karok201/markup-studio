@@ -3,7 +3,7 @@
 Локальный редактор текстов с живым превью под три разметки: **Markdown**, **Jira wiki** и **Redmine (Textile)**.
 Один процесс на Bun отдает UI, HTTP API и MCP-сервер. Тексты хранятся обычными markdown-файлами в `data/docs`.
 
-Адрес: `http://127.0.0.1:18770`
+Адрес: `https://markup-studio.babichenko.local`
 
 Оформление в духе PlantUML-редактора: тёплая бумажная палитра, тёмно-зелёные акценты, slab-заголовки, панель карточек слева, редактор с нумерацией строк и сетка-холст под превью.
 
@@ -13,14 +13,18 @@
 
 ```bash
 docker compose up -d --build
-open http://127.0.0.1:18770
+open https://markup-studio.babichenko.local
 ```
 
 Логи: `docker compose logs -f`. Остановка: `docker compose down`.
 
 После изменения кода пересобери образ: `docker compose up -d --build`.
 
-Контейнер слушает только `127.0.0.1`, а папка `./data` монтируется внутрь, поэтому тексты остаются на хосте. По умолчанию контейнер работает от UID/GID `501:20`; если на другой машине они другие, задай `DOCKER_UID` и `DOCKER_GID` в окружении перед `docker compose up`.
+OrbStack публикует контейнер по домену `markup-studio.babichenko.local`: браузер открывает его по HTTPS, а порт на хосте не публикуется. Кастомные домены OrbStack поддерживает только в зоне `.local`, поэтому здесь не `.dev`. MCP-клиенты ходят на `http://markup-studio.babichenko.local/mcp`: это HTTP, потому что Bun и Node не доверяют локальному CA OrbStack.
+
+Папка `./data` монтируется внутрь, поэтому тексты остаются на хосте. По умолчанию контейнер работает от UID/GID `501:20`; если на другой машине они другие, задай `DOCKER_UID` и `DOCKER_GID` перед `docker compose up`. Домен меняется в labels сервиса в `docker-compose.yml`.
+
+Если запускать через Docker Desktop, а не OrbStack, кастомного домена не будет: добавь в compose `ports: ["127.0.0.1:18770:18770"]` и открывай `http://127.0.0.1:18770`.
 
 ### Локально без Docker
 
@@ -47,7 +51,7 @@ bun test
 ./scripts/uninstall-launchagent.sh
 ```
 
-Переменные окружения: `PORT` (по умолчанию `18770`), `HOST` (`127.0.0.1`), `DATA_DIR` (`data/docs`).
+Переменные окружения: `PORT` (внутренний, `18770`), `HOST` (`0.0.0.0` в контейнере), `BASE_URL` (`https://markup-studio.babichenko.local`), `DATA_DIR` (`/app/data/docs`).
 
 ## Как пользоваться
 
@@ -79,7 +83,7 @@ bun test
 
 ## MCP
 
-Endpoint: `http://127.0.0.1:18770/mcp` (streamable HTTP, JSON-ответы, без сессий).
+Endpoint: `http://markup-studio.babichenko.local/mcp` (streamable HTTP, JSON-ответы, без сессий).
 
 | Инструмент        | Что делает                                                        |
 | ----------------- | ----------------------------------------------------------------- |
@@ -101,7 +105,7 @@ Endpoint: `http://127.0.0.1:18770/mcp` (streamable HTTP, JSON-ответы, бе
     "servers": {
       "markup-studio": {
         "type": "remote",
-        "url": "http://127.0.0.1:18770/mcp"
+        "url": "http://markup-studio.babichenko.local/mcp"
       }
     }
   }
@@ -114,12 +118,14 @@ Endpoint: `http://127.0.0.1:18770/mcp` (streamable HTTP, JSON-ответы, бе
 
 ```toml
 [mcp_servers.markup-studio]
-url = "http://127.0.0.1:18770/mcp"
+url = "http://markup-studio.babichenko.local/mcp"
 startup_timeout_sec = 45
 tool_timeout_sec = 120
 ```
 
 ## HTTP API
+
+Базовый URL: `https://markup-studio.babichenko.local`.
 
 | Метод  | Путь                | Назначение                       |
 | ------ | ------------------- | -------------------------------- |
@@ -155,7 +161,7 @@ h2. Суть
 
 ## Ограничения
 
-- Слушает только `127.0.0.1`, авторизации нет: это личный локальный инструмент.
+- Наружу порт не публикуется: доступ только через локальный OrbStack-домен, авторизации нет.
 - Картинки и вложения не загружаются, поддерживаются только внешние ссылки.
 - Версии одного текста внутри UI не ведутся.
 - Jira-рендер не покрывает макросы (`{toc}`, `{jira}`, `{include}`) и emoticons вроде `(/)`.

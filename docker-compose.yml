@@ -11,14 +11,16 @@ services:
     # Docker setups where all default address pools are already subnetted.
     network_mode: bridge
     user: "${DOCKER_UID:-501}:${DOCKER_GID:-20}"
-    ports:
-      - "127.0.0.1:18770:18770"
     environment:
       HOST: 0.0.0.0
       PORT: "18770"
-      BASE_URL: "http://127.0.0.1:18770"
+      BASE_URL: "https://markup-studio.babichenko.local"
       DATA_DIR: "/app/data/docs"
       HOME: "/tmp"
+    labels:
+      # OrbStack custom domain (.local only); change it if needed.
+      dev.orbstack.domains: markup-studio.babichenko.local
+      dev.orbstack.http-port: "18770"
     volumes:
       - ./data:/app/data
     healthcheck:

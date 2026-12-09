@@ -56,6 +56,6 @@ launchctl bootstrap "gui/$(id -u)" "$PLIST"
 launchctl kickstart -k "gui/$(id -u)/$LABEL"
 
 echo "installed $LABEL (docker compose)"
-echo "url:  http://127.0.0.1:18770"
-echo "mcp:  http://127.0.0.1:18770/mcp"
+echo "url:  https://markup-studio.babichenko.local"
+echo "mcp:  http://markup-studio.babichenko.local/mcp"
 echo "logs: $STDOUT_LOG"
