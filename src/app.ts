@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { join } from "node:path";
+import { join, resolve, sep } from "node:path";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp";
 import { createMcpServer } from "./mcp";
 import { render, type RedmineFlavor } from "./render";
@@ -7,7 +7,7 @@ import type { DocStore } from "./store";
 import { editorPage, notFoundPage, previewPage } from "./templates";
 import { isDocType, type DocType } from "./types";
 
-const ASSETS_DIR = join(import.meta.dir, "..", "assets");
+const ASSETS_DIR = resolve(join(import.meta.dir, "..", "assets"));
 
 const MIME: Record<string, string> = {
   ".css": "text/css; charset=utf-8",
@@ -15,6 +15,7 @@ const MIME: Record<string, string> = {
   ".svg": "image/svg+xml",
   ".png": "image/png",
   ".ico": "image/x-icon",
+  ".woff2": "font/woff2",
 };
 
 function flavorOf(value: unknown): RedmineFlavor {
@@ -122,17 +123,19 @@ export function createApp(store: DocStore, baseUrl: () => string) {
   });
 
   app.get("/assets/*", async (c) => {
-    const name = c.req.path.slice("/assets/".length);
-    if (name.includes("..") || name.includes("/")) {
+    const name = decodeURIComponent(c.req.path.slice("/assets/".length));
+    const filePath = resolve(ASSETS_DIR, name);
+
+    if (filePath !== ASSETS_DIR && !filePath.startsWith(ASSETS_DIR + sep)) {
       return c.notFound();
     }
 
-    const file = Bun.file(join(ASSETS_DIR, name));
+    const file = Bun.file(filePath);
     if (!(await file.exists())) {
       return c.notFound();
     }
 
-    const extension = name.slice(name.lastIndexOf("."));
+    const extension = filePath.slice(filePath.lastIndexOf("."));
     return new Response(file, {
       headers: {
         "content-type": MIME[extension] ?? "application/octet-stream",

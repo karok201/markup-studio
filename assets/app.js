@@ -114,7 +114,7 @@ function updateGutter() {
 
   if (hbar !== gutterPad) {
     gutterPad = hbar;
-    els.gutter.style.paddingBottom = `${26 + hbar}px`;
+    els.gutter.style.paddingBottom = `${12 + hbar}px`;
   }
 
   const lines = els.content.value.split("\n").length;
@@ -308,7 +308,7 @@ function renderList(query) {
       const active = doc.id === state.current?.id ? " active" : "";
       return `<li class="doc-item${active}" data-id="${doc.id}">
   <button type="button" class="doc-open" data-open="${doc.id}">
-    <span class="doc-title">${escapeHtml(doc.title)}</span>
+    <span class="doc-card-title">${escapeHtml(doc.title)}</span>
     <span class="doc-meta"><span class="doc-kind">Личный текст</span><span class="doc-type">${TYPE_LABELS[doc.type]}</span></span>
   </button>
   <button type="button" class="doc-delete" data-delete="${doc.id}" title="Удалить">×</button>
@@ -698,6 +698,11 @@ function bindEvents() {
   });
 
   window.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      setMenuOpen(false);
+      return;
+    }
+
     const mod = event.metaKey || event.ctrlKey;
     if (!mod) return;
 
