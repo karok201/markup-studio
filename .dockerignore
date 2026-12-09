@@ -1,0 +1,8 @@
+node_modules
+.git
+data
+test
+*.log
+.playwright-mcp
+ui-*.png
+README.md

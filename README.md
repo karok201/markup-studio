@@ -9,6 +9,23 @@
 
 ## Запуск
 
+### Docker
+
+```bash
+docker compose up -d --build
+open http://127.0.0.1:18770
+```
+
+Логи: `docker compose logs -f`. Остановка: `docker compose down`.
+
+После изменения кода пересобери образ: `docker compose up -d --build`.
+
+Контейнер слушает только `127.0.0.1`, а папка `./data` монтируется внутрь, поэтому тексты остаются на хосте. По умолчанию контейнер работает от UID/GID `501:20`; если на другой машине они другие, задай `DOCKER_UID` и `DOCKER_GID` в окружении перед `docker compose up`.
+
+### Локально без Docker
+
+Для разработки:
+
 ```bash
 bun install
 bun start          # http://127.0.0.1:18770
@@ -16,14 +33,19 @@ bun run dev        # то же с перезагрузкой при правка
 bun test
 ```
 
-Автозапуск через LaunchAgent (поднимается при входе, перезапускается при падении):
+### Автозапуск при входе в macOS
 
 ```bash
 ./scripts/install-launchagent.sh
-./scripts/uninstall-launchagent.sh
 ```
 
-Логи: `~/Library/Logs/markup-studio.log` и `~/Library/Logs/markup-studio.err.log`.
+Скрипт ставит LaunchAgent `local.markup-studio`. При входе он поднимает OrbStack или Docker Desktop, ждет демон и выполняет `docker compose up -d`. Контейнер с `restart: unless-stopped` переживает падения. Данные в `./data` не удаляются.
+
+Удалить автозапуск и остановить контейнер:
+
+```bash
+./scripts/uninstall-launchagent.sh
+```
 
 Переменные окружения: `PORT` (по умолчанию `18770`), `HOST` (`127.0.0.1`), `DATA_DIR` (`data/docs`).
 

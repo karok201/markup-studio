@@ -1,0 +1,38 @@
+name: markup-studio
+
+services:
+  app:
+    build:
+      context: .
+    image: markup-studio:local
+    container_name: markup-studio
+    restart: unless-stopped
+    # Use the existing bridge network: creating a project network fails on
+    # Docker setups where all default address pools are already subnetted.
+    network_mode: bridge
+    user: "${DOCKER_UID:-501}:${DOCKER_GID:-20}"
+    ports:
+      - "127.0.0.1:18770:18770"
+    environment:
+      HOST: 0.0.0.0
+      PORT: "18770"
+      BASE_URL: "http://127.0.0.1:18770"
+      DATA_DIR: "/app/data/docs"
+      HOME: "/tmp"
+    volumes:
+      - ./data:/app/data
+    healthcheck:
+      test:
+        - CMD
+        - bun
+        - -e
+        - "fetch('http://127.0.0.1:18770/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
