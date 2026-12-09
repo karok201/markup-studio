@@ -1,0 +1,265 @@
+.markup {
+  color: #172b4d;
+  overflow-wrap: break-word;
+}
+
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: #f1f2f4;
+  color: #44546f;
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.markup > :first-child { margin-top: 0; }
+.markup > :last-child { margin-bottom: 0; }
+.markup img { max-width: 100%; height: auto; }
+.markup hr { border: 0; border-top: 1px solid #dfe1e6; margin: 18px 0; }
+
+.markup .render-error {
+  padding: 12px;
+  border: 1px solid #ffbdad;
+  border-radius: 4px;
+  background: #ffebe6;
+  font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  white-space: pre-wrap;
+}
+
+/* ---------- Markdown ---------- */
+
+.markup[data-type="md"] {
+  font: 15px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+.markup[data-type="md"] h1,
+.markup[data-type="md"] h2 {
+  padding-bottom: 0.3em;
+  border-bottom: 1px solid #eaecef;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.markup[data-type="md"] h1 { margin: 0 0 16px; font-size: 27px; }
+.markup[data-type="md"] h2 { margin: 24px 0 14px; font-size: 21px; }
+.markup[data-type="md"] h3 { margin: 20px 0 12px; font-size: 17px; font-weight: 600; }
+.markup[data-type="md"] h4 { margin: 18px 0 10px; font-size: 15px; font-weight: 600; }
+
+.markup[data-type="md"] p,
+.markup[data-type="md"] ul,
+.markup[data-type="md"] ol,
+.markup[data-type="md"] blockquote,
+.markup[data-type="md"] table,
+.markup[data-type="md"] pre {
+  margin: 0 0 14px;
+}
+
+.markup[data-type="md"] ul,
+.markup[data-type="md"] ol { padding-left: 26px; }
+.markup[data-type="md"] li + li { margin-top: 4px; }
+
+.markup[data-type="md"] .contains-task-list { padding-left: 4px; list-style: none; }
+.markup[data-type="md"] .task-checkbox {
+  margin: 0 7px 0 0;
+  vertical-align: middle;
+  accent-color: #0969da;
+}
+
+.markup[data-type="md"] a { color: #0969da; text-decoration: none; }
+.markup[data-type="md"] a:hover { text-decoration: underline; }
+
+.markup[data-type="md"] code {
+  padding: 0.15em 0.4em;
+  border-radius: 4px;
+  background: #f6f8fa;
+  font: 13px/1.5 ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+}
+
+.markup[data-type="md"] pre {
+  padding: 14px 16px;
+  border-radius: 6px;
+  background: #f6f8fa;
+  overflow-x: auto;
+}
+
+.markup[data-type="md"] pre code {
+  padding: 0;
+  background: transparent;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+.markup[data-type="md"] blockquote {
+  padding: 0 14px;
+  border-left: 4px solid #d0d7de;
+  color: #57606a;
+}
+
+.markup[data-type="md"] table {
+  border-collapse: collapse;
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.markup[data-type="md"] th,
+.markup[data-type="md"] td {
+  padding: 6px 12px;
+  border: 1px solid #d0d7de;
+}
+
+.markup[data-type="md"] th { font-weight: 600; background: #f6f8fa; }
+.markup[data-type="md"] tbody tr:nth-child(2n) { background: #f6f8fa; }
+
+/* ---------- Jira wiki ---------- */
+
+.markup[data-type="jira"] {
+  color: #172b4d;
+  font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+.markup[data-type="jira"] h1 { margin: 0 0 12px; font-size: 25px; font-weight: 600; }
+.markup[data-type="jira"] h2 { margin: 22px 0 10px; font-size: 20px; font-weight: 600; }
+.markup[data-type="jira"] h3 { margin: 18px 0 8px; font-size: 16px; font-weight: 600; }
+.markup[data-type="jira"] h4 { margin: 16px 0 8px; font-size: 14px; font-weight: 600; }
+
+.markup[data-type="jira"] p { margin: 0 0 10px; }
+.markup[data-type="jira"] ul,
+.markup[data-type="jira"] ol { margin: 0 0 10px; padding-left: 24px; }
+.markup[data-type="jira"] li + li { margin-top: 3px; }
+.markup[data-type="jira"] li > ul,
+.markup[data-type="jira"] li > ol { margin: 3px 0 0; }
+
+.markup[data-type="jira"] a { color: #0052cc; text-decoration: none; }
+.markup[data-type="jira"] a:hover { text-decoration: underline; }
+
+.markup[data-type="jira"] code {
+  padding: 0 3px;
+  border: 1px solid #dfe1e6;
+  border-radius: 3px;
+  background: #f4f5f7;
+  font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.markup[data-type="jira"] pre {
+  margin: 0;
+  font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.markup[data-type="jira"] .panel {
+  margin: 0 0 10px;
+  border: 1px solid #dfe1e6;
+  border-radius: 3px;
+  background: #fff;
+  overflow: hidden;
+}
+
+.markup[data-type="jira"] .panelHeader {
+  padding: 8px 12px;
+  border-bottom: 1px solid #dfe1e6;
+  background: #f4f5f7;
+  font-weight: 600;
+}
+
+.markup[data-type="jira"] .panelContent { padding: 10px 12px; }
+.markup[data-type="jira"] .panelContent > :last-child { margin-bottom: 0; }
+
+.markup[data-type="jira"] .panelContent > pre { margin: 0; }
+
+.markup[data-type="jira"] blockquote {
+  margin: 0 0 10px;
+  padding: 10px 14px;
+  border-left: 4px solid #dfe1e6;
+  background: #f4f5f7;
+}
+
+.markup[data-type="jira"] blockquote > :last-child { margin-bottom: 0; }
+
+.markup[data-type="jira"] table {
+  margin: 0 0 12px;
+  border-collapse: collapse;
+}
+
+.markup[data-type="jira"] th,
+.markup[data-type="jira"] td {
+  padding: 7px 10px;
+  border: 1px solid #dfe1e6;
+  text-align: left;
+  vertical-align: top;
+}
+
+.markup[data-type="jira"] th { background: #f4f5f7; font-weight: 600; }
+
+/* ---------- Redmine (Textile) ---------- */
+
+.markup[data-type="redmine"] {
+  color: #333;
+  font: 14px/1.55 "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
+.markup[data-type="redmine"] h1 { margin: 0 0 12px; font-size: 24px; font-weight: 700; }
+.markup[data-type="redmine"] h2 { margin: 22px 0 10px; font-size: 20px; font-weight: 700; }
+.markup[data-type="redmine"] h3 { margin: 18px 0 8px; font-size: 17px; font-weight: 700; }
+.markup[data-type="redmine"] h4 { margin: 16px 0 8px; font-size: 15px; font-weight: 700; }
+
+.markup[data-type="redmine"] p { margin: 0 0 10px; }
+.markup[data-type="redmine"] ul,
+.markup[data-type="redmine"] ol { margin: 0 0 10px; padding-left: 24px; }
+.markup[data-type="redmine"] li + li { margin-top: 3px; }
+
+.markup[data-type="redmine"] a { color: #169; text-decoration: none; }
+.markup[data-type="redmine"] a:hover { text-decoration: underline; }
+
+.markup[data-type="redmine"] code {
+  padding: 0 3px;
+  border: 1px solid #e4e4e4;
+  border-radius: 3px;
+  background: #f3f3f3;
+  font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.markup[data-type="redmine"] pre {
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border: 1px solid #e4e4e4;
+  border-radius: 3px;
+  background: #f7f7f7;
+  font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.markup[data-type="redmine"] pre code {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.markup[data-type="redmine"] blockquote {
+  margin: 0 0 10px;
+  padding: 2px 0 2px 14px;
+  border-left: 4px solid #e4e4e4;
+  color: #777;
+}
+
+.markup[data-type="redmine"] blockquote > :last-child { margin-bottom: 0; }
+
+.markup[data-type="redmine"] table {
+  margin: 0 0 12px;
+  border-collapse: collapse;
+  border: 1px solid #bbb;
+}
+
+.markup[data-type="redmine"] th,
+.markup[data-type="redmine"] td {
+  padding: 4px 8px;
+  border: 1px solid #bbb;
+  vertical-align: top;
+}
+
+.markup[data-type="redmine"] th { background: #eee; font-weight: 700; text-align: center; }
+
+.markup[data-type="redmine"] acronym { border: 0; }
