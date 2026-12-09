@@ -3,3 +3,5 @@ node_modules/
 *.log
 .playwright-mcp/
 ui-*.png
+data/docs/*.md
+!data/docs/.gitkeep
