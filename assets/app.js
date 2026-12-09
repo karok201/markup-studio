@@ -5,8 +5,11 @@ const AUTOSAVE_MS = 1200;
 const PREVIEW_MS = 220;
 
 const els = {
+  shell: $("shell"),
+  rail: $("rail"),
   title: $("title"),
   content: $("content"),
+  gutter: $("gutter"),
   preview: $("preview"),
   previewType: $("preview-type"),
   typeSwitch: $("type-switch"),
@@ -16,9 +19,13 @@ const els = {
   count: $("doc-count"),
   status: $("status"),
   counters: $("counters"),
+  cursor: $("cursor"),
   draftBanner: $("draft-banner"),
   toast: $("toast"),
-  rail: $("rail"),
+  docSlug: $("doc-slug"),
+  menu: $("actions-menu"),
+  reopen: $("btn-reopen"),
+  refreshPreview: $("btn-refresh-preview"),
 };
 
 const state = {
@@ -31,6 +38,7 @@ const state = {
   editRev: 0,
   previewSeq: 0,
   pendingDraft: null,
+  gutterLines: 0,
   timers: {},
 };
 
@@ -77,14 +85,6 @@ function timeLabel(iso) {
     : date.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
 }
 
-function plural(count, one, few, many) {
-  const mod10 = count % 10;
-  const mod100 = count % 100;
-  if (mod10 === 1 && mod100 !== 11) return one;
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) return few;
-  return many;
-}
-
 async function api(path, options = {}) {
   const response = await fetch(path, {
     ...options,
@@ -101,13 +101,48 @@ async function api(path, options = {}) {
   return response.json();
 }
 
-function setStatus(text) {
+function setStatus(text, kind = "") {
   els.status.textContent = text;
+  els.status.classList.toggle("saved", kind === "saved");
+  els.status.classList.toggle("error", kind === "error");
+}
+
+let gutterPad = 0;
+
+function updateGutter() {
+  const hbar = els.content.offsetHeight - els.content.clientHeight;
+
+  if (hbar !== gutterPad) {
+    gutterPad = hbar;
+    els.gutter.style.paddingBottom = `${26 + hbar}px`;
+  }
+
+  const lines = els.content.value.split("\n").length;
+
+  if (lines !== state.gutterLines) {
+    state.gutterLines = lines;
+    let numbers = "";
+    for (let index = 1; index <= lines; index += 1) {
+      numbers += `${index}\n`;
+    }
+    els.gutter.textContent = numbers;
+  }
+
+  els.gutter.scrollTop = els.content.scrollTop;
+}
+
+function updateCursor() {
+  const before = els.content.value.slice(0, els.content.selectionStart ?? 0);
+  const line = before.split("\n").length;
+  const column = before.length - before.lastIndexOf("\n");
+
+  els.cursor.textContent = `Стр. ${line}, ст. ${column}`;
 }
 
 function updateCounters() {
   const count = els.content.value.length;
-  els.counters.textContent = `${count.toLocaleString("ru-RU")} ${plural(count, "символ", "символа", "символов")}`;
+  els.counters.textContent = `${count.toLocaleString("ru-RU")} симв.`;
+  updateGutter();
 }
 
 function toast(message) {
@@ -165,15 +200,42 @@ function applyTypeUI() {
   }
 
   els.preview.dataset.type = state.type;
-  els.previewType.textContent =
-    state.type === "redmine"
-      ? `Redmine · ${state.flavor === "markdown" ? "Markdown" : "Textile"}`
-      : TYPE_LABELS[state.type];
+  els.previewType.textContent = TYPE_LABELS[state.type];
 }
 
 function updateUrl(id) {
-  const url = id ? `/?doc=${id}` : "/";
-  history.replaceState({}, "", url);
+  history.replaceState({}, "", id ? `/?doc=${id}` : "/");
+}
+
+function setSlug(id) {
+  els.docSlug.textContent = id ?? "черновик";
+}
+
+let titleProbe = null;
+
+function measureTitle(text) {
+  if (!titleProbe) {
+    titleProbe = document.createElement("span");
+    titleProbe.className = "title-probe";
+    document.body.appendChild(titleProbe);
+  }
+
+  const style = getComputedStyle(els.title);
+  titleProbe.style.fontFamily = style.fontFamily;
+  titleProbe.style.fontSize = style.fontSize;
+  titleProbe.style.fontWeight = style.fontWeight;
+  titleProbe.style.letterSpacing = style.letterSpacing;
+  titleProbe.textContent = text || "Без названия";
+
+  return titleProbe.getBoundingClientRect().width;
+}
+
+function fitTitle() {
+  const available = els.title.parentElement.getBoundingClientRect().width - 44;
+  const width = Math.min(measureTitle(els.title.value) + 10, Math.max(120, available));
+  els.title.style.width = `${Math.max(120, width)}px`;
+  els.title.style.height = "auto";
+  els.title.style.height = `${els.title.scrollHeight}px`;
 }
 
 async function requestPreview() {
@@ -203,6 +265,7 @@ function markDirty() {
   state.dirty = true;
   state.editRev += 1;
   updateCounters();
+  updateCursor();
   debounce("preview", requestPreview, PREVIEW_MS);
   debounce("draft", persistDraft, 400);
   debounce("save", () => save({ auto: true }), AUTOSAVE_MS);
@@ -228,12 +291,15 @@ async function loadList() {
 
 function renderList(query) {
   const count = state.docs.length;
-  els.count.textContent = query
+  els.count.textContent = String(count);
+  els.count.title = query
     ? `Найдено: ${count}`
-    : `${count} ${plural(count, "документ", "документа", "документов")}`;
+    : `${count} ${count === 1 ? "документ" : "документов"}`;
 
   if (!count) {
-    els.list.innerHTML = `<li class="doc-empty">${query ? "Ничего не найдено" : "Пока пусто. Напиши первый текст."}</li>`;
+    els.list.innerHTML = `<li class="doc-empty">${
+      query ? "Ничего не найдено" : "Пока пусто. Напиши первый текст."
+    }</li>`;
     return;
   }
 
@@ -243,7 +309,7 @@ function renderList(query) {
       return `<li class="doc-item${active}" data-id="${doc.id}">
   <button type="button" class="doc-open" data-open="${doc.id}">
     <span class="doc-title">${escapeHtml(doc.title)}</span>
-    <span class="doc-meta"><span class="dot type-${doc.type}"></span>${TYPE_LABELS[doc.type]} · ${formatRelative(doc.updated)}</span>
+    <span class="doc-meta"><span class="doc-kind">Личный текст</span><span class="doc-type">${TYPE_LABELS[doc.type]}</span></span>
   </button>
   <button type="button" class="doc-delete" data-delete="${doc.id}" title="Удалить">×</button>
 </li>`;
@@ -288,13 +354,16 @@ async function openDoc(id, { silent = false } = {}) {
     const doc = await api(`/api/docs/${id}`);
     state.current = doc;
     els.title.value = doc.title;
+    fitTitle();
     els.content.value = doc.content;
     state.type = doc.type;
     state.dirty = false;
     state.editRev = 0;
     applyTypeUI();
     updateUrl(doc.id);
+    setSlug(doc.id);
     updateCounters();
+    updateCursor();
     requestPreview();
     checkDraft(doc);
     markActive();
@@ -324,14 +393,17 @@ function restoreNewDraft() {
 
   els.content.value = draft.content || "";
   els.title.value = draft.title || "";
+  fitTitle();
   if (draft.type && TYPE_LABELS[draft.type]) {
     state.type = draft.type;
   }
 
   state.dirty = true;
   applyTypeUI();
+  setSlug(null);
   requestPreview();
   updateCounters();
+  updateCursor();
   setStatus("Восстановлен черновик");
 }
 
@@ -350,8 +422,11 @@ function newDoc({ skipConfirm = false } = {}) {
   state.editRev = 0;
   els.title.value = "";
   els.content.value = "";
+  fitTitle();
   updateUrl(null);
+  setSlug(null);
   updateCounters();
+  updateCursor();
   requestPreview();
   markActive();
   hideDraftBanner();
@@ -377,7 +452,7 @@ async function save({ auto = false } = {}) {
   const body = {
     type: state.type,
     content,
-    title: els.title.value.trim(),
+    title: els.title.value.trim().replace(/\s+/g, " "),
   };
 
   try {
@@ -388,19 +463,22 @@ async function save({ auto = false } = {}) {
     state.current = doc;
     if (!els.title.value.trim()) {
       els.title.value = doc.title;
+      fitTitle();
     }
 
     localStorage.setItem("markup:last", doc.id);
     localStorage.removeItem(draftKey(doc.id));
     localStorage.removeItem(draftKey("new"));
     updateUrl(doc.id);
+    setSlug(doc.id);
     hideDraftBanner();
     document.title = `${doc.title} · Markup Studio`;
 
     if (rev === state.editRev) {
       state.dirty = false;
-      setStatus(`Сохранено в ${timeLabel(doc.updated)}`);
+      setStatus(`Сохранено в ${timeLabel(doc.updated)}`, "saved");
     } else {
+      setStatus("Черновик");
       debounce("save", () => save({ auto: true }), AUTOSAVE_MS);
     }
 
@@ -408,7 +486,7 @@ async function save({ auto = false } = {}) {
     markActive();
   } catch (error) {
     console.error(error);
-    setStatus("Не удалось сохранить");
+    setStatus("Не удалось сохранить", "error");
     toast(error.message || "Ошибка сохранения");
   } finally {
     state.saving = false;
@@ -417,7 +495,7 @@ async function save({ auto = false } = {}) {
 
 async function removeDoc(id) {
   const doc = state.docs.find((item) => item.id === id);
-  const title = doc?.title ?? id;
+  const title = doc?.title ?? state.current?.title ?? id;
 
   if (!confirm(`Удалить «${title}»?`)) return;
 
@@ -435,21 +513,26 @@ async function removeDoc(id) {
   }
 }
 
-async function openPreview() {
+async function ensureSaved() {
   if (!state.current) {
     await save();
   }
 
-  if (!state.current) return;
+  return Boolean(state.current);
+}
+
+async function openPreview() {
+  if (!(await ensureSaved())) return;
   window.open(`/p/${state.current.id}`, "_blank", "noopener");
 }
 
-async function copyLink() {
-  if (!state.current) {
-    await save();
-  }
+async function openRaw() {
+  if (!(await ensureSaved())) return;
+  window.open(`/raw/${state.current.id}`, "_blank", "noopener");
+}
 
-  if (!state.current) return;
+async function copyLink() {
+  if (!(await ensureSaved())) return;
 
   try {
     await navigator.clipboard.writeText(`${location.origin}/p/${state.current.id}`);
@@ -474,6 +557,7 @@ function applyPendingDraft() {
 
   els.content.value = draft.content || "";
   els.title.value = draft.title || "";
+  fitTitle();
   if (draft.type && TYPE_LABELS[draft.type]) {
     state.type = draft.type;
   }
@@ -492,9 +576,32 @@ function discardPendingDraft() {
   setStatus("Черновик отклонен");
 }
 
+function toggleRail() {
+  const collapsed = els.shell.classList.toggle("rail-collapsed");
+  els.reopen.hidden = !collapsed;
+}
+
+function setMenuOpen(open) {
+  els.menu.hidden = !open;
+}
+
 function bindEvents() {
   els.content.addEventListener("input", markDirty);
-  els.title.addEventListener("input", markDirty);
+  els.content.addEventListener("click", updateCursor);
+  els.content.addEventListener("keyup", updateCursor);
+  els.content.addEventListener("select", updateCursor);
+  els.content.addEventListener("scroll", updateGutter);
+  els.title.addEventListener("input", () => {
+    fitTitle();
+    markDirty();
+  });
+
+  els.title.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      els.content.focus();
+    }
+  });
 
   els.typeSwitch.addEventListener("click", (event) => {
     const button = event.target.closest("button[data-type]");
@@ -536,9 +643,51 @@ function bindEvents() {
   $("btn-new").addEventListener("click", () => newDoc());
   $("btn-preview").addEventListener("click", openPreview);
   $("btn-link").addEventListener("click", copyLink);
-  $("btn-copy").addEventListener("click", copyText);
   $("btn-restore").addEventListener("click", applyPendingDraft);
   $("btn-discard-draft").addEventListener("click", discardPendingDraft);
+  $("btn-refresh-list").addEventListener("click", async () => {
+    await loadList();
+    toast("Список обновлен");
+  });
+  $("btn-refresh-preview").addEventListener("click", requestPreview);
+  $("btn-toggle-rail").addEventListener("click", toggleRail);
+  els.reopen.addEventListener("click", toggleRail);
+  $("btn-rename").addEventListener("click", () => {
+    els.title.focus();
+    els.title.select();
+  });
+
+  $("btn-more").addEventListener("click", (event) => {
+    event.stopPropagation();
+    setMenuOpen(els.menu.hidden);
+  });
+
+  els.menu.addEventListener("click", async (event) => {
+    const action = event.target.closest("[data-action]")?.dataset.action;
+    if (!action) return;
+
+    setMenuOpen(false);
+
+    if (action === "copy") await copyText();
+    if (action === "link") await copyLink();
+    if (action === "preview") await openPreview();
+    if (action === "raw") await openRaw();
+    if (action === "delete") {
+      if (state.current) {
+        await removeDoc(state.current.id);
+      } else {
+        toast("Текст еще не сохранен");
+      }
+    }
+  });
+
+  document.addEventListener("click", (event) => {
+    if (!event.target.closest(".menu-wrap")) {
+      setMenuOpen(false);
+    }
+  });
+
+  window.addEventListener("resize", fitTitle);
 
   window.addEventListener("beforeunload", (event) => {
     persistDraft();
@@ -566,7 +715,7 @@ function bindEvents() {
 
     if (event.key.toLowerCase() === "b") {
       event.preventDefault();
-      document.querySelector(".workspace").classList.toggle("rail-collapsed");
+      toggleRail();
       return;
     }
 
@@ -580,7 +729,9 @@ function bindEvents() {
 async function init() {
   bindEvents();
   applyTypeUI();
+  fitTitle();
   updateCounters();
+  updateCursor();
   await loadList();
 
   const id = new URLSearchParams(location.search).get("doc");
@@ -600,7 +751,10 @@ async function init() {
   if (!opened) {
     restoreNewDraft();
     requestPreview();
+    updateCursor();
   }
+
+  document.fonts?.ready.then(fitTitle);
 }
 
 init();

@@ -138,7 +138,12 @@ export class DocStore {
       .filter((doc) => (options.type ? doc.type === options.type : true))
       .filter((doc) => (query ? `${doc.title}\n${doc.content}`.toLowerCase().includes(query) : true))
       .map(toMeta)
-      .sort((a, b) => b.updated.localeCompare(a.updated));
+      .sort(
+        (a, b) =>
+          b.updated.localeCompare(a.updated) ||
+          b.created.localeCompare(a.created) ||
+          b.id.localeCompare(a.id),
+      );
 
     return options.limit ? result.slice(0, options.limit) : result;
   }
@@ -177,13 +182,16 @@ export class DocStore {
 
     const content = patch.content ?? existing.content;
     const title = patch.title !== undefined ? patch.title.trim() : existing.title;
+    const updatedAt = new Date(
+      Math.max(Date.now(), new Date(existing.updated).getTime() + 1),
+    ).toISOString();
 
     const doc: Doc = {
       ...existing,
       content,
       title: title || deriveTitle(content),
       type: patch.type ?? existing.type,
-      updated: new Date().toISOString(),
+      updated: updatedAt,
     };
 
     await this.write(doc);

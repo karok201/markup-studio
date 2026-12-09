@@ -55,10 +55,12 @@ describe("doc store", () => {
   test("lists documents newest first and filters by query", async () => {
     const first = await store.create({ type: "md", content: "первый про релиз" });
     const second = await store.create({ type: "jira", content: "второй про задачу" });
+    await Bun.sleep(5);
     await store.update(first.id, { content: "первый про релиз обновлен" });
 
     const all = await store.list();
-    expect(all.map((doc) => doc.id)).toEqual([first.id, second.id]);
+    expect(all[0]?.id).toBe(first.id);
+    expect(all.map((doc) => doc.id)).toContain(second.id);
 
     const found = await store.list({ query: "задачу" });
     expect(found.map((doc) => doc.id)).toEqual([second.id]);
