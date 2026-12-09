@@ -50,7 +50,7 @@ export function editorPage(): string {
   return page(
     "Markup Studio",
     "editor-page",
-    `<div class="shell" id="shell">
+    `<div class="shell rail-collapsed" id="shell">
   <aside class="rail" id="rail">
     <div class="rail-brand">
       ${brand()}
@@ -72,7 +72,7 @@ export function editorPage(): string {
   </aside>
   <section class="main">
     <header class="doc-header">
-      <button type="button" class="square-btn reopen" id="btn-reopen" title="Показать панель (⌘B)" hidden>${ICONS.panel}</button>
+      <button type="button" class="rail-toggle" id="btn-reopen" title="Показать список текстов (⌘B)">${ICONS.panel}<span>Тексты</span></button>
       <div class="doc-heading">
         <div class="eyebrow">Текущая</div>
         <div class="title-row">
@@ -123,6 +123,7 @@ export function editorPage(): string {
           <span class="hint">⌘S сохранить · ⌘↩ превью</span>
         </div>
       </section>
+      <div class="splitter" id="splitter" role="separator" aria-orientation="vertical" aria-label="Изменить ширину панелей" aria-valuemin="28" aria-valuemax="72" aria-valuenow="50" tabindex="0"></div>
       <section class="preview-pane">
         <div class="pane-head">
           <span class="pane-title">Превью</span>

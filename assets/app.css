@@ -429,7 +429,25 @@ a { color: var(--green); }
   background: var(--panel);
 }
 
-.doc-header .reopen { margin-top: 20px; }
+.doc-header .rail-toggle { margin-top: 16px; }
+
+.rail-toggle {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 9px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: #4c4a40;
+  font: 600 12px var(--font-ui);
+  cursor: pointer;
+}
+
+.rail-toggle:hover { background: #f1eee3; }
+.rail-toggle svg { flex: none; }
 .doc-heading { flex: 1; min-width: 0; }
 
 .title-row { display: flex; align-items: flex-start; gap: 6px; min-width: 0; }
@@ -507,7 +525,7 @@ a { color: var(--green); }
 .workspace {
   display: grid;
   flex: 1;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, var(--editor-width, 50%)) 8px minmax(0, 1fr);
   min-height: 0;
 }
 
@@ -516,8 +534,44 @@ a { color: var(--green); }
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  border-right: 1px solid var(--line);
+  border-right: 0;
   background: var(--card);
+}
+
+.splitter {
+  position: relative;
+  grid-column: 2;
+  background: var(--panel);
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.splitter::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  background: var(--line);
+  transform: translateX(-50%);
+}
+
+.splitter:hover { background: #f1eee3; }
+
+.splitter:hover::before,
+.splitter:focus-visible::before,
+body.resizing .splitter::before {
+  width: 2px;
+  background: var(--green);
+}
+
+.splitter:focus-visible { outline: none; }
+
+body.resizing,
+body.resizing * {
+  cursor: col-resize !important;
+  user-select: none;
 }
 
 .preview-pane {
@@ -748,6 +802,7 @@ a { color: var(--green); }
     grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
   }
 
+  .splitter { display: none; }
   .editor-pane { border-right: 0; border-bottom: 1px solid var(--line); }
   .doc-header .doc-actions .btn.ghost:not(.more) { display: none; }
   .doc-page-head { flex-wrap: wrap; gap: 14px; }

@@ -26,6 +26,8 @@ const els = {
   menu: $("actions-menu"),
   reopen: $("btn-reopen"),
   refreshPreview: $("btn-refresh-preview"),
+  workspace: document.querySelector(".workspace"),
+  splitter: $("splitter"),
 };
 
 const state = {
@@ -39,6 +41,7 @@ const state = {
   previewSeq: 0,
   pendingDraft: null,
   gutterLines: 0,
+  split: 0.5,
   timers: {},
 };
 
@@ -576,9 +579,23 @@ function discardPendingDraft() {
   setStatus("Черновик отклонен");
 }
 
+function applyRailState(open) {
+  els.shell.classList.toggle("rail-collapsed", !open);
+  els.reopen.hidden = open;
+}
+
 function toggleRail() {
-  const collapsed = els.shell.classList.toggle("rail-collapsed");
-  els.reopen.hidden = !collapsed;
+  const open = els.shell.classList.contains("rail-collapsed");
+  applyRailState(open);
+  localStorage.setItem("markup:rail", open ? "open" : "closed");
+}
+
+function applySplit(ratio) {
+  const clamped = Math.min(0.72, Math.max(0.28, ratio));
+  state.split = Math.round(clamped * 10000) / 10000;
+  els.workspace.style.setProperty("--editor-width", `${(state.split * 100).toFixed(2)}%`);
+  els.splitter.setAttribute("aria-valuenow", String(Math.round(state.split * 100)));
+  localStorage.setItem("markup:split", String(state.split));
 }
 
 function setMenuOpen(open) {
@@ -652,6 +669,58 @@ function bindEvents() {
   $("btn-refresh-preview").addEventListener("click", requestPreview);
   $("btn-toggle-rail").addEventListener("click", toggleRail);
   els.reopen.addEventListener("click", toggleRail);
+
+  let draggingSplit = false;
+
+  const stopSplitDrag = (event) => {
+    if (!draggingSplit) return;
+    draggingSplit = false;
+    document.body.classList.remove("resizing");
+    try {
+      els.splitter.releasePointerCapture(event.pointerId);
+    } catch {
+      // pointer capture may already be released
+    }
+  };
+
+  els.splitter.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0) return;
+    draggingSplit = true;
+    els.splitter.setPointerCapture(event.pointerId);
+    document.body.classList.add("resizing");
+    event.preventDefault();
+  });
+
+  els.splitter.addEventListener("pointermove", (event) => {
+    if (!draggingSplit) return;
+    const rect = els.workspace.getBoundingClientRect();
+    applySplit((event.clientX - rect.left) / rect.width);
+  });
+
+  els.splitter.addEventListener("pointerup", stopSplitDrag);
+  els.splitter.addEventListener("pointercancel", stopSplitDrag);
+  els.splitter.addEventListener("dblclick", () => applySplit(0.5));
+
+  els.splitter.addEventListener("keydown", (event) => {
+    const step = event.shiftKey ? 0.1 : 0.02;
+
+    if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      applySplit(state.split - step);
+    } else if (event.key === "ArrowRight") {
+      event.preventDefault();
+      applySplit(state.split + step);
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      applySplit(0.28);
+    } else if (event.key === "End") {
+      event.preventDefault();
+      applySplit(0.72);
+    } else if (event.key === "Enter") {
+      event.preventDefault();
+      applySplit(0.5);
+    }
+  });
   $("btn-rename").addEventListener("click", () => {
     els.title.focus();
     els.title.select();
@@ -733,6 +802,9 @@ function bindEvents() {
 
 async function init() {
   bindEvents();
+  applyRailState(localStorage.getItem("markup:rail") === "open");
+  const storedSplit = Number.parseFloat(localStorage.getItem("markup:split") ?? "");
+  applySplit(Number.isFinite(storedSplit) ? storedSplit : 0.5);
   applyTypeUI();
   fitTitle();
   updateCounters();
