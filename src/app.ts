@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { join, resolve, sep } from "node:path";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp";
+import { convertMarkup } from "./convert";
 import { createMcpServer } from "./mcp";
 import { render, type RedmineFlavor } from "./render";
 import type { DocStore } from "./store";
@@ -109,6 +110,19 @@ export function createApp(store: DocStore, baseUrl: () => string) {
     return c.json({
       html: render(body.type, body.content ?? "", { flavor: flavorOf(body.flavor) }),
     });
+  });
+
+  app.post("/api/convert", async (c) => {
+    const body = await c.req.json<{ from?: string; to?: string; content?: string }>();
+    if (!body.from || !isDocType(body.from) || !body.to || !isDocType(body.to)) {
+      return c.json({ error: "from and to must be one of: md, jira, redmine" }, 400);
+    }
+
+    if (typeof body.content !== "string") {
+      return c.json({ error: "content is required" }, 400);
+    }
+
+    return c.json({ content: convertMarkup(body.from, body.to, body.content) });
   });
 
   app.all("/mcp", async (c) => {

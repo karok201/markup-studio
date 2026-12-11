@@ -59,6 +59,14 @@ md.core.ruler.after("inline", "task-list", (state) => {
   }
 });
 
+export function parseMarkdown(text: string) {
+  return md.parse(text, {});
+}
+
+export function renderMarkdownTokens(tokens: ReturnType<typeof parseMarkdown>): string {
+  return md.renderer.render(tokens, md.options, {});
+}
+
 export function renderMarkdown(text: string): string {
   return md.render(text);
 }

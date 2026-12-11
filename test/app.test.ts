@@ -102,6 +102,29 @@ describe("http api", () => {
     expect(data.html).toContain("<h2>Смета</h2>");
     expect(data.html).toContain("<strong>важно</strong>");
   });
+
+  test("converts markup between types", async () => {
+    const response = await fetch(`${base}/api/convert`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ from: "jira", to: "md", content: "h2. Суть\n\n*жирный*" }),
+    });
+    const data = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(data.content).toContain("## Суть");
+    expect(data.content).toContain("**жирный**");
+  });
+
+  test("rejects unknown conversion types", async () => {
+    const response = await fetch(`${base}/api/convert`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ from: "jira", to: "unknown", content: "h2. Суть" }),
+    });
+
+    expect(response.status).toBe(400);
+  });
 });
 
 describe("mcp", () => {

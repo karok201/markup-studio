@@ -22,6 +22,8 @@ const els = {
   cursor: $("cursor"),
   draftBanner: $("draft-banner"),
   toast: $("toast"),
+  toastText: $("toast-text"),
+  toastAction: $("toast-action"),
   docSlug: $("doc-slug"),
   menu: $("actions-menu"),
   reopen: $("btn-reopen"),
@@ -42,6 +44,8 @@ const state = {
   pendingDraft: null,
   gutterLines: 0,
   split: 0.5,
+  converting: false,
+  toastAction: null,
   timers: {},
 };
 
@@ -148,13 +152,24 @@ function updateCounters() {
   updateGutter();
 }
 
-function toast(message) {
-  els.toast.textContent = message;
-  els.toast.hidden = false;
+function toast(message, action = null) {
   clearTimeout(state.timers.toast);
+  els.toastText.textContent = message;
+
+  if (action) {
+    els.toastAction.textContent = action.label;
+    els.toastAction.hidden = false;
+    state.toastAction = action.run;
+  } else {
+    els.toastAction.hidden = true;
+    state.toastAction = null;
+  }
+
+  els.toast.hidden = false;
   state.timers.toast = setTimeout(() => {
     els.toast.hidden = true;
-  }, 2200);
+    state.toastAction = null;
+  }, action ? 9000 : 2200);
 }
 
 function draftKey(key) {
@@ -496,6 +511,79 @@ async function save({ auto = false } = {}) {
   }
 }
 
+async function switchType(to) {
+  if (!TYPE_LABELS[to] || to === state.type || state.converting) return;
+
+  const from = state.type;
+  const content = els.content.value;
+
+  if (!content.trim()) {
+    state.type = to;
+    localStorage.setItem("markup:type", to);
+    applyTypeUI();
+    markDirty();
+    return;
+  }
+
+  state.converting = true;
+  setStatus("Конвертация…");
+
+  try {
+    const data = await api("/api/convert", {
+      method: "POST",
+      body: JSON.stringify({ from, to, content }),
+    });
+
+    const converted =
+      typeof data.content === "string" && data.content.trim() ? data.content : content;
+
+    if (converted !== content) {
+      els.content.value = converted;
+      updateCounters();
+      updateCursor();
+    }
+
+    state.type = to;
+    localStorage.setItem("markup:type", to);
+    applyTypeUI();
+    requestPreview();
+    markDirty();
+
+    if (converted !== content) {
+      const snapshot = { content, type: from, converted };
+
+      toast(
+        `Текст сконвертирован из ${TYPE_LABELS[from]} в ${TYPE_LABELS[to]}. Проверь разметку.`,
+        {
+          label: "Отменить",
+          run: () => {
+            if (els.content.value !== snapshot.converted) {
+              toast("Отмена недоступна: текст уже изменен");
+              return;
+            }
+
+            els.content.value = snapshot.content;
+            state.type = snapshot.type;
+            localStorage.setItem("markup:type", snapshot.type);
+            applyTypeUI();
+            updateCounters();
+            updateCursor();
+            requestPreview();
+            markDirty();
+            toast(`Возвращено оформление ${TYPE_LABELS[snapshot.type]}`);
+          },
+        },
+      );
+    }
+  } catch (error) {
+    console.error(error);
+    setStatus("Не удалось конвертировать", "error");
+    toast("Не удалось конвертировать текст");
+  } finally {
+    state.converting = false;
+  }
+}
+
 async function removeDoc(id) {
   const doc = state.docs.find((item) => item.id === id);
   const title = doc?.title ?? state.current?.title ?? id;
@@ -622,12 +710,8 @@ function bindEvents() {
 
   els.typeSwitch.addEventListener("click", (event) => {
     const button = event.target.closest("button[data-type]");
-    if (!button || button.dataset.type === state.type) return;
-
-    state.type = button.dataset.type;
-    localStorage.setItem("markup:type", state.type);
-    applyTypeUI();
-    markDirty();
+    if (!button) return;
+    switchType(button.dataset.type);
   });
 
   els.flavorSwitch.addEventListener("click", (event) => {
@@ -662,6 +746,14 @@ function bindEvents() {
   $("btn-link").addEventListener("click", copyLink);
   $("btn-restore").addEventListener("click", applyPendingDraft);
   $("btn-discard-draft").addEventListener("click", discardPendingDraft);
+
+  els.toastAction.addEventListener("click", () => {
+    const action = state.toastAction;
+    state.toastAction = null;
+    clearTimeout(state.timers.toast);
+    els.toast.hidden = true;
+    if (action) action();
+  });
   $("btn-refresh-list").addEventListener("click", async () => {
     await loadList();
     toast("Список обновлен");

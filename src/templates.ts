@@ -146,7 +146,7 @@ export function editorPage(): string {
     </div>
   </section>
 </div>
-<div class="toast" id="toast" hidden></div>
+<div class="toast" id="toast" hidden><span id="toast-text"></span><button type="button" id="toast-action" hidden></button></div>
 <script type="module" src="/assets/app.js"></script>`,
   );
 }
